@@ -1,0 +1,180 @@
+{% extends 'faults/base.html' %}
+{% block title %}Model Metrics{% endblock %}
+{% block topbar_title %}📈 Model Performance Metrics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Model Performance Metrics</h2>
+  <p>Accuracy, Precision, Recall, F1-Score and Confusion Matrix for each trained model.</p>
+</div>
+
+<!-- Model selector tabs -->
+<div class="tab-bar mb-6">
+  {% for name in model_names %}
+  <a href="?model={{ name }}" class="tab-btn {% if name == selected_model %}active{% endif %}">{{ name }}</a>
+  {% endfor %}
+</div>
+
+<!-- Metric cards for selected model -->
+{% if selected_metrics %}
+<div class="grid-4 mb-6">
+  <div class="metric-card">
+    <div class="metric-label">Accuracy</div>
+    <div class="metric-pct" style="color:#3b82f6;">{{ selected_metrics.accuracy }}%</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:{{ selected_metrics.accuracy }}%;background:#3b82f6;"></div></div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Overall correctness</div>
+  </div>
+  <div class="metric-card green">
+    <div class="metric-label">Precision</div>
+    <div class="metric-pct" style="color:#10b981;">{{ selected_metrics.precision }}%</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:{{ selected_metrics.precision }}%;background:#10b981;"></div></div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Positive predictive value</div>
+  </div>
+  <div class="metric-card warn">
+    <div class="metric-label">Recall</div>
+    <div class="metric-pct" style="color:#f59e0b;">{{ selected_metrics.recall }}%</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:{{ selected_metrics.recall }}%;background:#f59e0b;"></div></div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Sensitivity / True positive rate</div>
+  </div>
+  <div class="metric-card danger">
+    <div class="metric-label">F1-Score</div>
+    <div class="metric-pct" style="color:#ef4444;">{{ selected_metrics.f1 }}%</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:{{ selected_metrics.f1 }}%;background:#ef4444;"></div></div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Harmonic mean of P & R</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Confusion Matrix + Radar -->
+<div class="grid-2 mb-6">
+  <div class="chart-card">
+    <h3>🔲 Confusion Matrix — {{ selected_model }}</h3>
+    {% if cm_chart %}
+    <img class="chart-img" src="data:image/png;base64,{{ cm_chart }}" alt="Confusion Matrix"/>
+    {% else %}
+    <p style="color:var(--muted)">No data available. Please train models first.</p>
+    {% endif %}
+  </div>
+
+  <div class="chart-card">
+    <h3>🕸️ Metrics Radar — {{ selected_model }}</h3>
+    <canvas id="radarChart" height="280"></canvas>
+  </div>
+</div>
+
+<!-- All models comparison table -->
+<div class="chart-card mb-6">
+  <h3>📋 All Models Summary</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Rating</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for name, m in results.items %}
+        <tr {% if name == selected_model %}style="background:rgba(59,130,246,0.06);"{% endif %}>
+          <td>
+            <strong>{{ name }}</strong>
+            {% if name == selected_model %}<span class="tag" style="margin-left:8px;">Selected</span>{% endif %}
+          </td>
+          <td><strong>{{ m.accuracy }}%</strong></td>
+          <td>{{ m.precision }}%</td>
+          <td>{{ m.recall }}%</td>
+          <td>{{ m.f1 }}%</td>
+          <td>
+            {% if m.accuracy >= 95 %}
+            <span class="badge badge-success">Excellent</span>
+            {% elif m.accuracy >= 85 %}
+            <span class="badge badge-warning">Good</span>
+            {% else %}
+            <span class="badge badge-danger">Fair</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Class-level metrics bar chart -->
+<div class="chart-card mb-6">
+  <h3>📊 Per-Metric Comparison — All Models</h3>
+  <canvas id="metricsBar" height="200"></canvas>
+</div>
+
+<div style="text-align:right;">
+  <a href="{% url 'train_models' %}" class="btn btn-warn">🔧 Retrain All Models</a>
+</div>
+
+<script>
+const MUTED = '#94a3b8';
+const resultsJson = {{ results|safe }};
+
+// Radar
+const radarCtx = document.getElementById('radarChart');
+if (radarCtx) {
+  const sel = '{{ selected_model }}';
+  const m = resultsJson[sel] || {};
+  new Chart(radarCtx, {
+    type: 'radar',
+    data: {
+      labels: ['Accuracy','Precision','Recall','F1-Score'],
+      datasets: [{
+        label: sel,
+        data: [m.accuracy||0, m.precision||0, m.recall||0, m.f1||0],
+        fill: true,
+        backgroundColor: 'rgba(59,130,246,0.15)',
+        borderColor: '#3b82f6',
+        pointBackgroundColor: '#3b82f6',
+        pointBorderColor: '#fff',
+        pointRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          beginAtZero: true, max: 105,
+          grid: { color: '#334155' },
+          ticks: { color: MUTED, font: { size: 10 }, stepSize: 25 },
+          pointLabels: { color: MUTED, font: { size: 11 } },
+        }
+      },
+      plugins: { legend: { labels: { color: MUTED } } }
+    }
+  });
+}
+
+// Multi-metric grouped bar
+const mbCtx = document.getElementById('metricsBar');
+if (mbCtx) {
+  const models = Object.keys(resultsJson);
+  const COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444'];
+  const metrics = ['accuracy','precision','recall','f1'];
+  const mlabels = ['Accuracy','Precision','Recall','F1-Score'];
+  new Chart(mbCtx, {
+    type: 'bar',
+    data: {
+      labels: models,
+      datasets: metrics.map((k,i) => ({
+        label: mlabels[i],
+        data: models.map(m => resultsJson[m][k]),
+        backgroundColor: COLORS[i],
+        borderRadius: 5,
+      }))
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: MUTED } } },
+      scales: {
+        y: { beginAtZero: true, max: 110, grid: { color: '#334155' }, ticks: { color: MUTED } },
+        x: { grid: { display: false }, ticks: { color: MUTED } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'faults/base.html' %}
+{% block title %}Model Comparison{% endblock %}
+{% block topbar_title %}⚖️ Model Comparison{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Model Comparison</h2>
+  <p>Side-by-side visual and tabular comparison of all trained classifiers.</p>
+</div>
+
+<!-- Metrics Table -->
+<div class="chart-card mb-6">
+  <h3>📋 Metrics Table</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Rank</th></tr>
+      </thead>
+      <tbody>
+        {% for row in metrics_table %}
+        <tr>
+          <td><strong>{{ row.name }}</strong></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              {{ row.accuracy }}%
+              <div style="flex:1;background:#334155;border-radius:4px;height:5px;">
+                <div style="height:100%;border-radius:4px;background:#3b82f6;width:{{ row.accuracy }}%;"></div>
+              </div>
+            </div>
+          </td>
+          <td>{{ row.precision }}%</td>
+          <td>{{ row.recall }}%</td>
+          <td>{{ row.f1 }}%</td>
+          <td>
+            {% if forloop.counter == 1 %}
+            <span class="badge badge-success">🥇 Best</span>
+            {% elif forloop.counter == 2 %}
+            <span class="badge badge-warning">🥈 2nd</span>
+            {% else %}
+            <span class="badge badge-muted">🥉 3rd</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Matplotlib charts -->
+<div class="grid-2 mb-6">
+  <div class="chart-card">
+    <h3>📊 Grouped Bar Chart</h3>
+    {% if bar_chart %}
+    <img class="chart-img" src="data:image/png;base64,{{ bar_chart }}" alt="Model Comparison Bar Chart"/>
+    {% endif %}
+  </div>
+  <div class="chart-card">
+    <h3>📉 Metric Trend Lines</h3>
+    {% if line_chart %}
+    <img class="chart-img" src="data:image/png;base64,{{ line_chart }}" alt="Model Comparison Line Chart"/>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Interactive Chart.js -->
+<div class="chart-card mb-6">
+  <h3>📈 Interactive — Accuracy vs F1 Scatter</h3>
+  <canvas id="scatterChart" height="200"></canvas>
+</div>
+
+<div class="grid-2 mb-6">
+  <div class="chart-card">
+    <h3>🔵 Accuracy (Interactive Bar)</h3>
+    <canvas id="accBar" height="220"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3>🔴 F1-Score (Interactive Bar)</h3>
+    <canvas id="f1Bar" height="220"></canvas>
+  </div>
+</div>
+
+<div style="text-align:right;">
+  <a href="{% url 'model_metrics' %}" class="btn btn-primary">View Individual Metrics →</a>
+</div>
+
+<script>
+const MUTED = '#94a3b8';
+const models = {{ model_names|safe }};
+const accs = {{ accuracies|safe }};
+const precs = {{ precisions|safe }};
+const recs = {{ recalls|safe }};
+const f1s = {{ f1s|safe }};
+const COLORS = ['#3b82f6','#10b981','#f59e0b'];
+
+// Scatter
+new Chart(document.getElementById('scatterChart'), {
+  type: 'scatter',
+  data: {
+    datasets: models.map((m,i) => ({
+      label: m,
+      data: [{ x: accs[i], y: f1s[i] }],
+      backgroundColor: COLORS[i],
+      pointRadius: 12,
+      pointHoverRadius: 16,
+    }))
+  },
+  options: {
+    responsive: true,
+    scales: {
+      x: { title: { display: true, text: 'Accuracy (%)', color: MUTED },
+        min: 60, max: 105, grid: { color: '#334155' }, ticks: { color: MUTED } },
+      y: { title: { display: true, text: 'F1-Score (%)', color: MUTED },
+        min: 60, max: 105, grid: { color: '#334155' }, ticks: { color: MUTED } },
+    },
+    plugins: { legend: { labels: { color: MUTED } } }
+  }
+});
+
+// Acc bar
+new Chart(document.getElementById('accBar'), {
+  type: 'bar',
+  data: { labels: models, datasets: [{ label: 'Accuracy', data: accs,
+    backgroundColor: COLORS, borderRadius: 8 }] },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, max: 110, grid: { color: '#334155' }, ticks: { color: MUTED } },
+      x: { grid: { display: false }, ticks: { color: MUTED } }
+    }
+  }
+});
+
+// F1 bar
+new Chart(document.getElementById('f1Bar'), {
+  type: 'bar',
+  data: { labels: models, datasets: [{ label: 'F1-Score', data: f1s,
+    backgroundColor: ['#ef4444','#f59e0b','#8b5cf6'], borderRadius: 8 }] },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, max: 110, grid: { color: '#334155' }, ticks: { color: MUTED } },
+      x: { grid: { display: false }, ticks: { color: MUTED } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Register — GridFault AI</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0f172a;--surface:#1e293b;--border:#334155;--accent:#3b82f6;--text:#f1f5f9;--muted:#94a3b8;}
+    body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;
+      display:flex;align-items:center;justify-content:center;}
+    .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:420px;}
+    .auth-logo{text-align:center;margin-bottom:32px;}
+    .auth-logo h1{font-size:1.6rem;font-weight:800;color:var(--accent);}
+    .auth-logo p{color:var(--muted);font-size:0.85rem;margin-top:4px;}
+    .form-group{margin-bottom:18px;}
+    label{display:block;font-size:0.82rem;color:var(--muted);margin-bottom:6px;font-weight:500;}
+    input{width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+      background:#263352;color:var(--text);font-size:0.9rem;outline:none;}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.15);}
+    .btn{display:block;width:100%;padding:11px;border-radius:8px;border:none;cursor:pointer;
+      font-size:0.95rem;font-weight:600;text-align:center;text-decoration:none;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-primary:hover{background:#2563eb;}
+    .divider{text-align:center;color:var(--muted);font-size:0.82rem;margin:16px 0;}
+    .alert-error{padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:16px;
+      background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#ef4444;}
+    .alert-success{padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:16px;
+      background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:#10b981;}
+  </style>
+</head>
+<body>
+<div class="auth-card">
+  <div class="auth-logo">
+    <h1>⚡ GridFault AI</h1>
+    <p>Create your account</p>
+  </div>
+  {% for message in messages %}
+  <div class="{% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">{{ message }}</div>
+  {% endfor %}
+  <form method="POST">
+    {% csrf_token %}
+    <div class="form-group">
+      <label>Username</label>
+      <input name="username" type="text" placeholder="Choose a username" required autofocus/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input name="email" type="email" placeholder="your@email.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input name="password" type="password" placeholder="Minimum 8 characters" required/>
+    </div>
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <input name="confirm_password" type="password" placeholder="Repeat password" required/>
+    </div>
+    <button type="submit" class="btn btn-primary">Create Account →</button>
+  </form>
+  <div class="divider">— already have an account? —</div>
+  <a href="{% url 'login' %}" class="btn" style="border:1px solid var(--border);color:var(--text);background:transparent;display:block;padding:10px;text-align:center;border-radius:8px;text-decoration:none;font-size:0.9rem;">Sign In</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,88 @@
+{% extends 'faults/base.html' %}
+{% block title %}Train Models{% endblock %}
+{% block topbar_title %}🔧 Train ML Models{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Model Training</h2>
+  <p>Retrain all machine learning models on the full dataset.</p>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div class="chart-card">
+    <h3>🤖 Models to be Trained</h3>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
+      <div style="padding:14px;border-radius:8px;border:1px solid var(--border);background:rgba(59,130,246,0.06);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>🌲 Random Forest</strong>
+          <span class="badge badge-success">Recommended</span>
+        </div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
+          100 estimators, random_state=42. Best for handling class imbalance and feature interactions.
+        </div>
+      </div>
+      <div style="padding:14px;border-radius:8px;border:1px solid var(--border);background:rgba(16,185,129,0.06);">
+        <strong>🌳 Decision Tree</strong>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
+          Full depth, Gini criterion. Interpretable, fast, explainable splits.
+        </div>
+      </div>
+      <div style="padding:14px;border-radius:8px;border:1px solid var(--border);background:rgba(245,158,11,0.06);">
+        <strong>🔵 Support Vector Machine</strong>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;">
+          RBF kernel, probability estimates enabled. Effective in high-dimensional space.
+        </div>
+      </div>
+    </div>
+
+    <hr class="separator">
+
+    <div class="chart-card" style="background:rgba(15,23,42,0.5);margin:0;padding:14px;">
+      <div style="font-size:0.82rem;color:var(--muted);">
+        <strong style="color:var(--text);">Dataset:</strong> grid_connected_renewable_fault_detection_dataset.csv<br>
+        <strong style="color:var(--text);">Records:</strong> 5,000<br>
+        <strong style="color:var(--text);">Features:</strong> 9 (Voltage, Current, Frequency, PF, THD, Temp, Wind, Solar, Stability)<br>
+        <strong style="color:var(--text);">Target:</strong> Fault_Type (5 classes)<br>
+        <strong style="color:var(--text);">Split:</strong> 80% train / 20% test, stratified<br>
+      </div>
+    </div>
+
+    <hr class="separator">
+
+    <form method="POST" action="{% url 'train_models' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-warn" style="width:100%;justify-content:center;padding:13px;font-size:1rem;">
+        🔧 Start Training All Models
+      </button>
+    </form>
+    <p style="font-size:0.75rem;color:var(--muted);margin-top:8px;text-align:center;">
+      Training takes approximately 30–90 seconds depending on hardware.
+    </p>
+  </div>
+
+  <div>
+    <div class="chart-card mb-6">
+      <h3>📈 ML Pipeline</h3>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        {% for step in pipeline_steps %}
+        <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:6px;background:rgba(255,255,255,0.02);">
+          <span style="color:var(--accent);font-weight:700;font-size:0.82rem;">{{ forloop.counter }}</span>
+          <span style="font-size:0.875rem;">{{ step }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>💡 Training Tips</h3>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
+        <li>✅ Random Forest is the recommended model for this dataset — expect ~99% accuracy.</li>
+        <li>✅ Decision Tree may overfit (100% train accuracy) but test accuracy remains high.</li>
+        <li>⚠️ SVM is slower to train but provides a useful baseline comparison.</li>
+        <li>💡 Results are stored in <code style="font-size:0.8rem;background:rgba(255,255,255,0.08);padding:2px 6px;border-radius:4px;">trained_model/results.json</code>.</li>
+        <li>💡 Retrain after modifying the dataset or adding new records.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,215 @@
+{% extends 'faults/base.html' %}
+{% block title %}Fault Prediction{% endblock %}
+{% block topbar_title %}🔍 Fault Prediction Interface{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Fault Detection Predictor</h2>
+  <p>Enter sensor readings to predict the fault type using the trained ML model.</p>
+</div>
+
+<div class="grid-2 mb-6" style="align-items:start;">
+  <!-- Input Form -->
+  <div class="chart-card">
+    <h3>⚙️ Input Parameters</h3>
+    <form method="POST" action="{% url 'predict' %}">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label>🤖 Select Model</label>
+        <select name="model_name">
+          {% for m in model_names %}
+          <option value="{{ m }}" {% if m == selected_model %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <hr class="separator" style="margin:16px 0;">
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>⚡ Voltage (V)</label>
+          <input name="voltage" type="number" step="0.01" placeholder="230"
+            value="{{ form_data.Voltage_V|default:'230' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>🔌 Current (A)</label>
+          <input name="current" type="number" step="0.01" placeholder="10"
+            value="{{ form_data.Current_A|default:'10' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>🌊 Frequency (Hz)</label>
+          <input name="frequency" type="number" step="0.01" placeholder="50"
+            value="{{ form_data.Frequency_Hz|default:'50' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>📐 Power Factor</label>
+          <input name="power_factor" type="number" step="0.001" min="0" max="1" placeholder="0.95"
+            value="{{ form_data.Power_Factor|default:'0.95' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>🔊 THD (%)</label>
+          <input name="thd" type="number" step="0.01" placeholder="2.0"
+            value="{{ form_data.THD_Percentage|default:'2.0' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>🌡️ Temperature (°C)</label>
+          <input name="temperature" type="number" step="0.1" placeholder="25"
+            value="{{ form_data.Temperature_C|default:'25' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>💨 Wind Speed (m/s)</label>
+          <input name="wind_speed" type="number" step="0.1" placeholder="5.0"
+            value="{{ form_data.Wind_Speed_mps|default:'5.0' }}" required/>
+        </div>
+        <div class="form-group">
+          <label>☀️ Solar Irradiance (W/m²)</label>
+          <input name="solar_irradiance" type="number" step="1" placeholder="500"
+            value="{{ form_data.Solar_Irradiance_Wm2|default:'500' }}" required/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>📊 Grid Stability Index (0–1)</label>
+        <input name="grid_stability" type="number" step="0.001" min="0" max="1" placeholder="0.85"
+          value="{{ form_data.Grid_Stability_Index|default:'0.85' }}" required/>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:1rem;">
+        ⚡ Detect Fault
+      </button>
+    </form>
+
+    <!-- Quick fill presets -->
+    <div class="mt-4">
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">Quick presets:</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;"
+          onclick="fillPreset('normal')">✅ Normal</button>
+        <button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;"
+          onclick="fillPreset('overload')">🔴 Overload</button>
+        <button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;"
+          onclick="fillPreset('linefault')">⚠️ Line Fault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Panel -->
+  <div>
+    {% if prediction %}
+    <div class="prediction-box {{ severity.0 }} mb-6">
+      <div style="font-size:3rem;margin-bottom:8px;">
+        {% if severity.0 == 'success' %}✅{% elif severity.0 == 'warning' %}⚠️{% else %}🚨{% endif %}
+      </div>
+      <h3>{{ prediction }}</h3>
+      <p>{{ severity.1 }}</p>
+      <div style="margin-top:16px;font-size:0.82rem;color:var(--muted);">
+        Model used: <strong style="color:var(--text);">{{ selected_model }}</strong>
+      </div>
+    </div>
+
+    <!-- Input summary -->
+    <div class="chart-card mb-6">
+      <h3>📋 Input Summary</h3>
+      <table>
+        <tbody>
+          {% for key, val in form_data.items %}
+          <tr>
+            <td style="color:var(--muted);font-size:0.82rem;">{{ key }}</td>
+            <td><strong>{{ val }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <!-- Placeholder when no prediction yet -->
+    <div class="chart-card mb-6" style="text-align:center;padding:48px 24px;">
+      <div style="font-size:4rem;margin-bottom:16px;opacity:0.4;">⚡</div>
+      <h3 style="color:var(--muted);font-weight:600;">No Prediction Yet</h3>
+      <p style="color:var(--muted);font-size:0.875rem;margin-top:8px;">
+        Fill in the sensor readings on the left and click <strong>Detect Fault</strong>.
+      </p>
+    </div>
+    {% endif %}
+
+    <!-- Fault severity guide -->
+    <div class="chart-card">
+      <h3>📖 Fault Severity Guide</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);">
+          <span style="font-size:1.4rem;">✅</span>
+          <div>
+            <strong style="color:#10b981;">No Fault</strong>
+            <div style="font-size:0.78rem;color:var(--muted);">System operating normally</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);">
+          <span style="font-size:1.4rem;">⚠️</span>
+          <div>
+            <strong style="color:#f59e0b;">Line-to-Line / Line-to-Ground</strong>
+            <div style="font-size:0.78rem;color:var(--muted);">Moderate severity — inspect wiring</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);">
+          <span style="font-size:1.4rem;">🚨</span>
+          <div>
+            <strong style="color:#ef4444;">Overload / Three-Phase</strong>
+            <div style="font-size:0.78rem;color:var(--muted);">Critical — immediate action required</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent predictions -->
+{% if recent_predictions %}
+<div class="chart-card mt-4">
+  <h3>🕐 Recent Predictions</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Timestamp</th><th>Voltage</th><th>Current</th><th>Freq</th><th>THD</th><th>Fault Type</th></tr>
+      </thead>
+      <tbody>
+        {% for rec in recent_predictions %}
+        <tr>
+          <td style="color:var(--muted);font-size:0.8rem;">{{ rec.created_at|date:"M d, H:i" }}</td>
+          <td>{{ rec.voltage }} V</td>
+          <td>{{ rec.current }} A</td>
+          <td>{{ rec.frequency }} Hz</td>
+          <td>{{ rec.thd }}%</td>
+          <td>
+            <span class="badge {% if rec.fault_type == 'No Fault' %}badge-success{% elif 'Overload' in rec.fault_type or 'Three-Phase' in rec.fault_type %}badge-danger{% else %}badge-warning{% endif %}">
+              {{ rec.fault_type }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<script>
+const presets = {
+  normal: { voltage:230, current:10, frequency:50, power_factor:0.95, thd:1.5, temperature:25, wind_speed:5, solar_irradiance:500, grid_stability:0.90 },
+  overload: { voltage:180, current:45, frequency:49.5, power_factor:0.72, thd:9.8, temperature:38, wind_speed:2, solar_irradiance:800, grid_stability:0.42 },
+  linefault: { voltage:195, current:32, frequency:50.2, power_factor:0.81, thd:6.2, temperature:30, wind_speed:8, solar_irradiance:300, grid_stability:0.61 },
+};
+function fillPreset(name) {
+  const p = presets[name];
+  document.querySelector('[name=voltage]').value = p.voltage;
+  document.querySelector('[name=current]').value = p.current;
+  document.querySelector('[name=frequency]').value = p.frequency;
+  document.querySelector('[name=power_factor]').value = p.power_factor;
+  document.querySelector('[name=thd]').value = p.thd;
+  document.querySelector('[name=temperature]').value = p.temperature;
+  document.querySelector('[name=wind_speed]').value = p.wind_speed;
+  document.querySelector('[name=solar_irradiance]').value = p.solar_irradiance;
+  document.querySelector('[name=grid_stability]').value = p.grid_stability;
+}
+</script>
+{% endblock %}

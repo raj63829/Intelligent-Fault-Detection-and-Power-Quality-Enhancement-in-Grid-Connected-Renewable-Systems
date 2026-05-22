@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Login — GridFault AI</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0f172a;--surface:#1e293b;--border:#334155;--accent:#3b82f6;--text:#f1f5f9;--muted:#94a3b8;}
+    body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;
+      display:flex;align-items:center;justify-content:center;}
+    .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+      padding:40px;width:100%;max-width:420px;}
+    .auth-logo{text-align:center;margin-bottom:32px;}
+    .auth-logo h1{font-size:1.6rem;font-weight:800;color:var(--accent);}
+    .auth-logo p{color:var(--muted);font-size:0.85rem;margin-top:4px;}
+    .form-group{margin-bottom:18px;}
+    label{display:block;font-size:0.82rem;color:var(--muted);margin-bottom:6px;font-weight:500;}
+    input{width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+      background:#263352;color:var(--text);font-size:0.9rem;outline:none;}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.15);}
+    .btn{display:block;width:100%;padding:11px;border-radius:8px;border:none;cursor:pointer;
+      font-size:0.95rem;font-weight:600;text-align:center;text-decoration:none;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-primary:hover{background:#2563eb;}
+    .divider{text-align:center;color:var(--muted);font-size:0.82rem;margin:16px 0;}
+    .link{color:var(--accent);text-decoration:none;}
+    .link:hover{text-decoration:underline;}
+    .alert{padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:16px;
+      background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#ef4444;}
+  </style>
+</head>
+<body>
+<div class="auth-card">
+  <div class="auth-logo">
+    <h1>⚡ GridFault AI</h1>
+    <p>Intelligent Renewable Fault Detection System</p>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div class="alert">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="POST" action="{% url 'login' %}">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" placeholder="Enter username" required autofocus/>
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" placeholder="Enter password" required/>
+    </div>
+    <button type="submit" class="btn btn-primary">Sign In →</button>
+  </form>
+
+  <div class="divider">— or —</div>
+  <a href="{% url 'register' %}" class="btn" style="border:1px solid var(--border);color:var(--text);background:transparent;display:block;padding:10px;text-align:center;border-radius:8px;text-decoration:none;font-size:0.9rem;">Create Account</a>
+</div>
+</body>
+</html>
